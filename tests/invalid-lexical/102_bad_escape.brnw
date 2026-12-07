@@ -1,6 +1,6 @@
 def bad() -> ()
 {
     entry { work <= (ascii("bad\q")); }
-    code { goto(work); }
+    code { work }
     exit { work => (?); }
 }

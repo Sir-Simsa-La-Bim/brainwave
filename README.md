@@ -1,6 +1,6 @@
 # Brainwave
 
-**Draft language version:** 0.1
+**Draft language version:** 0.2
 
 **Source file extension:** `.brnw`
 
@@ -49,6 +49,6 @@ This package contains the current language design, grammar, semantics, implement
 
 ## Core model
 
-The language targets standard eight-command Brainfuck with modulo-256 byte cells. Function signatures describe logical data flow, while `entry` and `exit` sections describe physical block contracts. The `code` section contains Brainfuck plus compile-time `goto` and `hint` directives.
+The language targets standard eight-command Brainfuck with modulo-256 byte cells. Function signatures describe logical data flow, while `entry` and `exit` sections describe physical block contracts. The `code` section contains Brainfuck plus symbolic block navigation and `@` pointer assertions.
 
 This is a draft specification. Implementation experience and conformance testing should drive the next revision.

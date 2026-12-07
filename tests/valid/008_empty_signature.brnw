@@ -1,6 +1,6 @@
 def interact() -> ()
 {
     entry { state <= (?); }
-    code { goto(state); }
+    code { state }
     exit { state => (?); }
 }

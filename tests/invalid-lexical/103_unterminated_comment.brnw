@@ -2,6 +2,6 @@ def bad() -> ()
 {
     entry { work <= (0); }
     /* never closed
-    code { goto(work); }
+    code { work }
     exit { work => (0); }
 }

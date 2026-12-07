@@ -8,7 +8,7 @@ This language describes reusable algorithms written in standard Brainfuck while 
 
 1. **Logical data flow** through typed function inputs and outputs.
 2. **Physical tape layout** through named, contiguous cell blocks.
-3. **Algorithm implementation** through Brainfuck code plus pointer directives.
+3. **Algorithm implementation** through Brainfuck code plus symbolic block navigation and pointer assertions.
 
 The target is standard eight-command Brainfuck: `+ - < > [ ] , .`. Every tape cell is one byte and arithmetic wraps modulo 256.
 
@@ -22,7 +22,7 @@ def add(byte a, byte b) -> (byte sum)
     }
 
     code {
-        goto(work);
+        work
         [->2+<2]
         >[->+<]
     }
@@ -36,7 +36,7 @@ def add(byte a, byte b) -> (byte sum)
 Every function contains exactly these sections, in this order:
 
 - `entry`: declares physical tape blocks and their initial contents.
-- `code`: contains Brainfuck commands, `goto`, and `hint`.
+- `code`: contains Brainfuck commands, bare block identifiers for navigation, and `@` pointer assertions.
 - `exit`: describes the final contents and output mapping of every block.
 
 Whitespace and comments are insignificant between tokens. Descriptive statements end with `;`.
@@ -96,11 +96,11 @@ out.result[:]
 
 ## Code and pointer control
 
-The `code` section freely interleaves Brainfuck with pointer directives:
+The `code` section freely interleaves Brainfuck commands with symbolic block navigation and pointer assertions:
 
 ```text
 code {
-    goto(work);
+    work
 
     +3[
         >2+
@@ -108,28 +108,46 @@ code {
     ]
 
     [>]
-    hint(work[-1]);
+    <3 @work
 }
 ```
 
-### `goto`
+### Block navigation
+
+A bare block identifier inside `code` emits the `<` or `>` commands needed to reach the first cell of that block:
 
 ```text
-goto(block);
-goto(block[index]);
+work
 ```
 
-`goto` emits the `<` or `>` commands needed to reach one physical block cell. A bare block name means index zero. The first executable element must be `goto`, because the function-entry pointer position is unspecified.
+The first executable element must be a block identifier because the function-entry pointer position is unspecified. Later navigation requires the compiler to know the current pointer position.
 
-### `hint`
+Code-section block indexing is not supported. Use ordinary Brainfuck movement for offsets:
 
 ```text
-hint(block[index]);
+work>2
 ```
 
-`hint` emits no Brainfuck code. It asserts the current pointer location after code whose final pointer position cannot be inferred, typically an unbalanced loop. A compiler may verify hints, but is not required to do so.
+This navigates to `work` and then moves two cells right.
 
-The compiler tracks pointer movement through nested pointer-balanced loops. At the end of `code`, the pointer position must be known, though no particular final cell is required.
+### Pointer assertion
+
+The standalone punctuation token `@` followed by a block identifier asserts that the pointer is currently at the first cell of that block:
+
+```text
+@work
+@ work
+```
+
+These forms are equivalent because `@` and the identifier are separate tokens and ignored text may appear between them. The assertion emits no Brainfuck code. It restores compiler pointer knowledge after code whose final position cannot be inferred, typically an unbalanced loop.
+
+An offset assertion is expressed by moving to the block origin before asserting it. For example, when the pointer is known by the author to be at `work[2]`:
+
+```text
+<2 @work
+```
+
+A compiler may verify pointer assertions but is not required to do so. Navigation and assertions may occur inside Brainfuck loops.
 
 ### Command repetition
 
@@ -244,9 +262,9 @@ Raw Brainfuck may access cells outside named blocks. Their initial values are un
 
 ## Contracts and verification
 
-Entry layouts are preconditions supplied by the compiler or parent system. Exit literals, preserved input values, `preserved`, and `hint` are author assertions. A compiler may verify and reject provably false assertions, but does not have to prove them.
+Entry layouts are preconditions supplied by the compiler or parent system. Exit literals, preserved input values, `preserved`, and `@` pointer assertions are author assertions. A compiler may verify and reject provably false assertions, but does not have to prove them.
 
-Compilers may infer implementation-specific properties such as I/O usage, unbalanced loops, hints, or external-cell access. Parent systems may also assign special meaning to function names such as `addUint`; neither flags nor special names are normative parts of the language.
+Compilers may infer implementation-specific properties such as I/O usage, unbalanced loops, pointer assertions, or external-cell access. Parent systems may also assign special meaning to function names such as `addUint`; neither flags nor special names are normative parts of the language.
 
 ## Compact grammar outline
 
@@ -266,7 +284,9 @@ entry-statement = identifier, "<=", layout, ";";
 
 code-section = "code", "{", { code-element }, "}";
 code-element = brainfuck-command | repeated-command
-             | goto-statement | hint-statement;
+             | block-navigation | pointer-assertion;
+block-navigation = identifier;
+pointer-assertion = "@", identifier;
 
 exit-section = "exit", "{", { exit-statement }, "}";
 exit-statement = identifier, "=>", (layout | "preserved"), ";";
@@ -278,7 +298,4 @@ reference = [ ("in" | "out"), "." ], identifier, [ selector ];
 selector = "[", integer-literal, "]"
          | "[", [ integer-literal ], ":", [ integer-literal ], "]";
 
-goto-statement = "goto", "(", block-location, ")", ";";
-hint-statement = "hint", "(", block-location, ")", ";";
-block-location = identifier, [ "[", integer-literal, "]" ];
 ```

@@ -2,7 +2,7 @@ def nested(byte count) -> ()
 {
     entry { work <= (count, 0, 0); }
     code {
-        goto(work);
+        work
         [->[->+<]<]
     }
     exit { work => (?, ?, ?); }

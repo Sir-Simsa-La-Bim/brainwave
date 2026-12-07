@@ -2,7 +2,7 @@ def add(byte a, byte b) -> (byte sum)
 {
     entry { work <= (a, b, 0); }
     code {
-        goto(work);
+        work
         [->2+<2]
         >[->+<]
     }

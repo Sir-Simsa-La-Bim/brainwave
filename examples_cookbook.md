@@ -8,7 +8,7 @@ These examples illustrate language features and common implementation patterns. 
 def identity(byte value) -> (byte result)
 {
     entry { work <= (value); }
-    code { goto(work); }
+    code { work }
     exit { work => (result); }
 }
 ```
@@ -23,7 +23,7 @@ def copyByte(byte value) -> (byte original, byte copy)
     entry { work <= (value, 0, 0); }
 
     code {
-        goto(work);
+        work
         [->+>+<2]
         >2[<2+>2-]
     }
@@ -42,7 +42,7 @@ def addByte(byte a, byte b) -> (byte sum)
     entry { work <= (a, b, 0); }
 
     code {
-        goto(work);
+        work
         [->2+<2]
         >[->+<]
     }
@@ -64,10 +64,10 @@ def incrementPreserving(byte value) -> (byte result)
     }
 
     code {
-        goto(work);
+        work
         [->+>+<2]
         >2[<2+>2-]
-        goto(work[1]);
+        work>1
         +
     }
 
@@ -99,7 +99,7 @@ def literalLayout() -> ()
         );
     }
 
-    code { goto(data); }
+    code { data }
     exit { data => preserved; }
 }
 ```
@@ -114,7 +114,7 @@ def echoOne() -> ()
     entry { io <= (0); }
 
     code {
-        goto(io);
+        io
         ,.
     }
 
@@ -132,7 +132,7 @@ def nested(byte count) -> ()
     entry { work <= (count, 0, 0); }
 
     code {
-        goto(work);
+        work
         [
             -
             >
@@ -145,9 +145,9 @@ def nested(byte count) -> ()
 }
 ```
 
-Each loop body returns to its own starting pointer position, so no hint is needed.
+Each loop body returns to its own starting pointer position, so no pointer assertion is needed.
 
-## 8. Unbalanced scan with a hint
+## 8. Unbalanced scan with a pointer assertion
 
 ```text
 def scanToZero(byte first) -> ()
@@ -155,16 +155,16 @@ def scanToZero(byte first) -> ()
     entry { work <= (first, ?, ?, 0); }
 
     code {
-        goto(work);
+        work
         [>]
-        hint(work[-1]);
+        <3 @work
     }
 
     exit { work => (?, ?, ?, 0); }
 }
 ```
 
-`[>]` has an unknown iteration count and moves the pointer. The author asserts that the first zero encountered is the final block cell. The compiler may trust this claim without proving it.
+`[>]` has an unknown iteration count and moves the pointer. The `@work` assertion states that the first zero encountered is the final block cell. The compiler may trust this claim without proving it.
 
 ## 9. Python-style slices and replication
 
@@ -180,7 +180,7 @@ def arrange(byte[5] input) -> (byte[3] middle)
         );
     }
 
-    code { goto(work); }
+    code { work }
 
     exit {
         work => (
@@ -203,9 +203,9 @@ def consumeScratch(byte value) -> (byte result)
     entry { work <= (value, ?, 0); }
 
     code {
-        goto(work[1]);
+        work>1
         [-]
-        goto(work);
+        work
         [->+<]
     }
 
@@ -223,7 +223,7 @@ def externalScratch(byte value) -> (byte result)
     entry { work <= (value, 0); }
 
     code {
-        goto(work);
+        work
         <
         [-]
         >
@@ -244,7 +244,7 @@ The code temporarily uses one unnamed cell to the left of `work`, then returns t
 def qualify(byte[2] source) -> (byte[2] destination)
 {
     entry { work <= (in.source[:]); }
-    code { goto(work); }
+    code { work }
     exit { work => (out.destination[:]); }
 }
 ```
@@ -270,7 +270,7 @@ def formatted(
     }
 
     code {
-        goto(work); // Establish pointer location.
+        work // Establish pointer location.
         [->2+<2]
         >[->+<]     # Add b into the result.
         /* Brainfuck symbols in comments are ignored: [>+<-] */

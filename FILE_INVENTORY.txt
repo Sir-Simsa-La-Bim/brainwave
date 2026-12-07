@@ -6,7 +6,7 @@ examples/add_byte.brnw
 examples/identity.brnw
 examples/io_and_repetition.brnw
 examples/literals.brnw
-examples/unbalanced_with_hint.brnw
+examples/unbalanced_with_pointer_assertion.brnw
 examples_cookbook.md
 grammar.ebnf
 semantic_specification.md
@@ -21,7 +21,7 @@ tests/invalid-semantic/304_layout_size_mismatch.brnw
 tests/invalid-semantic/305_empty_slice.brnw
 tests/invalid-semantic/306_output_in_entry.brnw
 tests/invalid-semantic/307_unknown_block.brnw
-tests/invalid-semantic/308_code_before_goto.brnw
+tests/invalid-semantic/308_code_before_initial_navigation.brnw
 tests/invalid-semantic/309_unknown_pointer_at_exit.brnw
 tests/invalid-semantic/310_bad_integer_width.brnw
 tests/invalid-semantic/311_zero_repeat.brnw
@@ -30,9 +30,9 @@ tests/invalid-syntax/201_wrong_section_order.brnw
 tests/invalid-syntax/202_missing_semicolon.brnw
 tests/invalid-syntax/203_empty_layout.brnw
 tests/invalid-syntax/204_slice_step.brnw
-tests/invalid-syntax/205_goto_slice.brnw
+tests/invalid-syntax/205_indexed_code_reference.brnw
 tests/manifest.json
-tests/valid-unverified/401_unbalanced_with_hint.brnw
+tests/valid-unverified/401_unbalanced_with_pointer_assertion.brnw
 tests/valid-unverified/402_exit_assertions.brnw
 tests/valid-unverified/403_preserved_unknown.brnw
 tests/valid/001_identity.brnw
@@ -43,4 +43,5 @@ tests/valid/005_io_and_repetition.brnw
 tests/valid/006_balanced_nested_loop.brnw
 tests/valid/007_comments.brnw
 tests/valid/008_empty_signature.brnw
+tests/valid/009_pointer_assertion_whitespace.brnw
 user_guide.md

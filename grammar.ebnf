@@ -82,8 +82,14 @@ selector =
 code_element =
       brainfuck_command
     | repeated_command
-    | goto_statement
-    | hint_statement;
+    | block_navigation
+    | pointer_assertion;
+
+block_navigation =
+    identifier;
+
+pointer_assertion =
+    "@", identifier;
 
 brainfuck_command =
       "+"
@@ -105,15 +111,6 @@ repeatable_command =
    whitespace or comment. Its numeric value must be greater than zero. *)
 repeat_count =
     decimal_digit, { decimal_digit };
-
-goto_statement =
-    "goto", "(", block_location, ")", ";";
-
-hint_statement =
-    "hint", "(", block_location, ")", ";";
-
-block_location =
-    identifier, [ "[", integer_literal, "]" ];
 
 (* Typed literals *)
 
@@ -311,7 +308,7 @@ block_comment_character =
 
 (* The following exact identifiers are reserved:
 
-   def byte entry code exit goto hint in out preserved
+   def byte entry code exit in out preserved
    float16 float32 float64 ascii utf8 inf nan
 
    Every identifier matching integer_constructor_name is also reserved,
@@ -382,26 +379,28 @@ block_comment_character =
        Invalid escapes, surrogate code points, and values above U+10FFFF are
        errors.
 
-   16. The first executable element in code must be goto_statement. No raw
-       Brainfuck command or hint_statement may precede it.
+   16. The first executable element in code must be block_navigation. No raw
+       Brainfuck command or pointer_assertion may precede it.
 
-   17. goto and hint locations must name exactly one cell of a declared block.
-       A bare block name means index zero. Negative indices are allowed. Slices
-       are not allowed.
+   17. A block_navigation identifier must name a declared block and denotes
+       navigation to that block's first cell. It emits the pointer movement
+       required to reach the block origin. Except for the initial navigation,
+       the compiler-known pointer position must be known.
 
-   18. goto emits the pointer movement required to reach its target. Apart from
-       the special initial goto, goto requires the compiler-known pointer
-       position to be known.
+   18. A pointer_assertion consists of the standalone punctuation token "@"
+       followed by a declared block identifier. Ignored text may occur between
+       the two tokens. It emits no Brainfuck command and asserts that the pointer
+       is at the block origin. A compiler may, but need not, diagnose an
+       assertion it can prove false.
 
-   19. hint emits no Brainfuck command. It asserts the current pointer location
-       and resumes compiler pointer tracking from that location. A compiler may,
-       but need not, diagnose a hint it can prove false.
+   19. Block navigation and pointer assertions may occur inside Brainfuck loops.
+       Code-section block indexing is not permitted; offsets are expressed using
+       ordinary Brainfuck < and > commands.
 
-   20. goto and hint may occur inside Brainfuck loops. Brackets must be properly
-       matched. The compiler tracks pointer movement through nested loops whose
-       bodies have statically known net displacement zero. After an unbalanced
-       loop, pointer position is unknown until a hint. Pointer position must be
-       known at the end of code.
+   20. Brackets must be properly matched. The compiler tracks pointer movement
+       through nested loops whose bodies have statically known net displacement
+       zero. After an unbalanced loop, pointer position is unknown until a
+       pointer assertion. Pointer position must be known at the end of code.
 
    21. A repeat_count is attached directly to its command with no intervening
        ignored text. Its decimal value must be greater than zero. Leading zeros
@@ -416,7 +415,7 @@ block_comment_character =
        assumed to belong to or neighbor another declared block.
 
    24. Entry layouts are preconditions supplied by the compiler or parent
-       system. Exit literals, exit input references, preserved, and hint are
+       system. Exit literals, exit input references, preserved, and pointer assertions are
        author assertions. A compiler is not required to prove them, but may
        reject assertions it can prove false.
 
@@ -433,7 +432,7 @@ block_comment_character =
    ========================= *)
 
 (* Implementations may infer any function properties useful to their parent
-   system, such as I/O use, unbalanced loops, hints, or access outside declared
+   system, such as I/O use, unbalanced loops, pointer assertions, or access outside declared
    blocks. They may also assign implementation-defined meaning to selected
    function names, for example addUint. Neither flags nor special names are
    prescribed by this grammar. *)

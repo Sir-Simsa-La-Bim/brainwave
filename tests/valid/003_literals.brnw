@@ -13,6 +13,6 @@ def literals() -> ()
             ?,
         );
     }
-    code { goto(data); }
+    code { data }
     exit { data => preserved; }
 }

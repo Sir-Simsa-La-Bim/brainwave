@@ -2,9 +2,9 @@ def scan(byte first) -> ()
 {
     entry { work <= (first, 0); }
     code {
-        goto(work);
+        work
         [>]
-        hint(work[-1]);
+        < @work
     }
     exit { work => (?, 0); }
 }

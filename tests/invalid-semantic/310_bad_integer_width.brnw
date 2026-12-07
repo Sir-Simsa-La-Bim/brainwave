@@ -1,6 +1,6 @@
 def bad() -> ()
 {
     entry { work <= (u12(1)); }
-    code { goto(work); }
+    code { work }
     exit { work => (?); }
 }

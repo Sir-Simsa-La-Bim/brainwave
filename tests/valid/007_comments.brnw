@@ -5,7 +5,7 @@ def comments(byte a) -> (byte result)
         work <= (a);
     }
     code {
-        goto(work); # [>] is ignored here
+        work # [>] is ignored here
         /* +++[>---<-] is ignored here */
     }
     exit { work => (result); }

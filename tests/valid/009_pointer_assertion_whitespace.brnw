@@ -1,0 +1,10 @@
+def assertionWhitespace(byte first) -> ()
+{
+    entry { work <= (first, 0); }
+    code {
+        work
+        [>]
+        < @ work
+    }
+    exit { work => (?, 0); }
+}

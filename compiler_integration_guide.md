@@ -36,8 +36,8 @@ Use explicit stages:
 
 6. **Pointer analysis and code lowering**
    - Track symbolic or allocated pointer addresses.
-   - Lower repetition suffixes and `goto`.
-   - Treat `hint` as a zero-length assertion node.
+   - Lower repetition suffixes and bare block navigation.
+   - Treat `@ identifier` as a zero-length pointer-assertion node.
    - Mark pointer state unknown after unbalanced loops.
 
 7. **Allocation and composition**
@@ -47,7 +47,7 @@ Use explicit stages:
    - Collect outputs or expose their final cell locations.
 
 8. **Optional verification and optimization**
-   - Verify hints and exit assertions where practical.
+   - Verify pointer assertions and exit assertions where practical.
    - Simplify repeated arithmetic modulo 256.
    - Remove redundant pointer movement.
 
@@ -118,7 +118,7 @@ Each block needs one contiguous, non-overlapping tape range. The language does n
 
 An allocator may optimize order based on:
 
-- Frequency of `goto` transitions
+- Frequency of block-navigation transitions
 - Setup and output-copy costs
 - Parent-system reserved regions
 - Alignment or guard-cell policies
@@ -137,7 +137,7 @@ Because an input can appear multiple times, entry realization is a data-placemen
 
 The compiler may reuse an already suitable cell if doing so does not violate block contiguity, non-overlap, or caller ownership constraints.
 
-## 6. The initial `goto`
+## 6. The initial block navigation
 
 Source semantics say the author's entry pointer position is unknown, while compilation still requires a concrete calling state.
 
@@ -147,7 +147,7 @@ The parent system should provide one of:
 - A symbolic caller pointer resolved during whole-program layout
 - A calling convention that places the pointer at a known anchor
 
-The compiler then lowers the first `goto` from that calling state to the target cell. A standalone fragment cannot navigate from a genuinely unknowable runtime position without an external convention.
+The compiler then lowers the first block navigation from that calling state to the target cell. A standalone fragment cannot navigate from a genuinely unknowable runtime position without an external convention.
 
 ## 7. Pointer-state lattice
 
@@ -172,12 +172,12 @@ Command transfer rules:
 - `>` and `<`: adjust a known address; unknown remains unknown.
 - Balanced loop: preserve the loop-entry pointer state.
 - Unbalanced loop: produce `Unknown` after the loop.
-- `goto`: require known state, except for the initial special case; set state to target.
-- `hint`: set state to asserted target without emitted code.
+- Bare block identifier: require known state, except for the initial special case; set state to the block origin.
+- `@ identifier`: set state to the asserted block origin without emitted code.
 
 Nested loops are easiest to analyze with a structured code tree rather than a flat bracket stream.
 
-## 8. Lowering `goto`
+## 8. Lowering block navigation
 
 Once source and target addresses are known:
 
@@ -214,7 +214,7 @@ Implement all deterministic semantic checks, including names, bounds, block matc
 
 A compiler may attempt to prove:
 
-- A `hint` target is correct
+- An `@` pointer assertion is correct
 - A final cell equals a literal
 - A final cell retains an input value
 - A block is preserved
@@ -236,7 +236,7 @@ Examples:
 ```text
 semantic error: output byte 'result[1]' is not assigned
 semantic error: block 'work' expands to 4 cells at entry but 3 at exit
-semantic error: pointer position is unknown before goto(other)
+semantic error: pointer position is unknown before navigation to 'other'
 ```
 
 For unverified assertions, use warnings or metadata rather than rejection unless the assertion is proven false.
@@ -248,7 +248,7 @@ The language does not prescribe flags. Potentially useful properties include:
 ```text
 usesInputCommand
 usesOutputCommand
-usesHints
+usesPointerAssertions
 usesUnbalancedLoops
 accessesExternalCells
 containsUnverifiedAssertions

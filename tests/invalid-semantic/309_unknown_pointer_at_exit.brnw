@@ -2,7 +2,7 @@ def bad() -> ()
 {
     entry { work <= (1, 0); }
     code {
-        goto(work);
+        work
         [>]
     }
     exit { work => (?, ?); }

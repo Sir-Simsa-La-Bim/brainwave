@@ -15,7 +15,16 @@ Initial documented design, including:
 - Python-style indexing and slicing without slice steps.
 - Unknown cells, preserved blocks, and original-input exit assertions.
 - Little-endian integer, floating-point, ASCII, and UTF-8 literal expansion.
-- `goto` and `hint` pointer directives.
+- Bare block identifiers for navigation and `@` pointer assertions.
 - Decimal repetition suffixes for `+`, `-`, `<`, and `>`.
 - C-style and Python-style comments.
 - Optional compiler metadata and special function-name integration.
+
+
+### 0.2 navigation syntax change
+
+- Removed `goto(...)` and `hint(...)`.
+- A bare block identifier inside `code` navigates to the block origin.
+- `@` followed by a block identifier asserts that the pointer is at the block origin.
+- `@` and the identifier are separate tokens and may be separated by ignored text.
+- Removed indexed block locations from `code`; offsets use ordinary Brainfuck movement.

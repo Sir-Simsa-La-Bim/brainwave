@@ -1,7 +1,7 @@
 # Brainwave
 ## Semantic Specification
 
-**Draft version:** 0.1
+**Draft version:** 0.2
 
 **Source file extension:** `.brnw`
 
@@ -14,7 +14,7 @@ The target machine is standard eight-command Brainfuck with commands `+ - < > [ 
 - Memory is a linear tape of cells.
 - Every cell contains one unsigned byte.
 - `+` and `-` wrap modulo 256.
-- The language introduces no additional runtime instructions. `goto`, repetition suffixes, and layout declarations are compile-time notation that lowers to standard Brainfuck or compiler metadata.
+- The language introduces no additional runtime instructions. block navigation, pointer assertions, repetition suffixes, and layout declarations are compile-time notation that lowers to standard Brainfuck or compiler metadata.
 
 Tape bounds, end-of-input behavior, and external I/O encoding are properties of the parent Brainfuck runtime unless separately constrained by the parent system.
 
@@ -139,7 +139,7 @@ All literal forms have identical expansion semantics in `entry` and `exit`.
 
 ## 7. Code lowering
 
-The `code` section contains raw Brainfuck commands, repetition suffixes, `goto`, and `hint`.
+The `code` section contains raw Brainfuck commands, repetition suffixes, bare block identifiers for navigation, and `@` pointer assertions.
 
 ### 7.1 Repetition suffixes
 
@@ -156,29 +156,43 @@ A compiler may reduce repeated `+` and `-` modulo 256. It must not reduce pointe
 
 ### 7.2 Initial pointer state
 
-The function author cannot assume a data-pointer location at entry. Therefore, the first executable code element must be `goto`.
+The function author cannot assume a data-pointer location at entry. Therefore, the first executable code element must be a bare block identifier.
 
-The parent system must provide enough placement information for the compiler to lower the initial `goto` to pointer movement from the actual calling state.
+The parent system must provide enough placement information for the compiler to lower this initial navigation to pointer movement from the actual calling state.
 
-### 7.3 `goto`
+### 7.3 Block navigation
 
-`goto(block[index]);` lowers to the required sequence of `<` or `>` commands. A bare block name means index zero.
+A bare block identifier inside `code` denotes navigation to the first cell of that block:
 
-- The target must be exactly one cell of a declared block.
-- Negative indices are allowed.
-- Slices are not allowed.
-- Except for the initial `goto`, the compiler must know the current pointer position.
-- `goto` may occur inside a Brainfuck loop.
+```text
+work
+```
 
-### 7.4 `hint`
+- The identifier must name a declared block.
+- It emits the required sequence of `<` or `>` commands.
+- Except for the initial navigation, the compiler must know the current pointer position.
+- Navigation may occur inside a Brainfuck loop.
+- Code-section block indexing is not supported.
+- Offsets are expressed using ordinary Brainfuck movement, for example `work>2`.
 
-`hint(block[index]);` emits no Brainfuck command. It asserts that the pointer is currently at the named cell and resumes pointer tracking from there.
+### 7.4 Pointer assertion
 
-- `hint` may occur inside loops.
-- Redundant hints are allowed.
-- A compiler is not required to verify a hint.
-- A compiler may reject a hint that it can prove false.
-- A false accepted hint makes the algorithm contract incorrect.
+The standalone punctuation token `@` followed by a block identifier asserts that the pointer is currently at the first cell of that block:
+
+```text
+@work
+@ work
+```
+
+- `@` and the identifier are separate tokens; ignored text may occur between them.
+- The identifier must name a declared block.
+- The assertion emits no Brainfuck command.
+- It resumes pointer tracking from the block origin.
+- It may occur inside loops and may be redundant.
+- A compiler is not required to verify it, but may reject one it can prove false.
+- A false accepted assertion makes the algorithm contract incorrect.
+
+Offsets are deliberately not part of assertion syntax. If the pointer is at `work[2]`, write `<2 @work` to move to and assert the block origin.
 
 ## 8. Pointer analysis
 
@@ -190,7 +204,7 @@ A loop is pointer-balanced when the compiler can establish that every completed 
 [->+<]
 ```
 
-After an unbalanced loop such as `[>]`, the pointer position is unknown. A truthful `hint` is required before a later `goto` and before the end of `code`.
+After an unbalanced loop such as `[>]`, the pointer position is unknown. A truthful `@` pointer assertion is required before later block navigation and before the end of `code`.
 
 No particular final location is required, but the location must be known to the compiler when `code` ends.
 
@@ -227,7 +241,7 @@ This asserts that every physical cell contains exactly its own entry value at ex
 
 Entry layouts are preconditions supplied by the compiler or parent system. The following are author assertions:
 
-- `hint`
+- `@` pointer assertions
 - Exit literals
 - Original input references in exit layouts
 - `preserved`
@@ -239,7 +253,7 @@ A conforming compiler may trust these assertions. It may additionally verify the
 Raw Brainfuck may move to and modify cells outside named blocks.
 
 - Their initial values are unspecified.
-- They cannot be named in layouts, `goto`, `hint`, or `exit`.
+- They cannot be named in layouts, block navigation, pointer assertions, or `exit`.
 - The programmer cannot assume that a separate block is adjacent.
 - The compiler may expose external-cell access through implementation-defined metadata.
 
@@ -247,7 +261,7 @@ Raw Brainfuck may move to and modify cells outside named blocks.
 
 The commands `,` and `.` remain valid. Their use is not represented by function parameters or results.
 
-A compiler or parent system may derive implementation-specific properties such as I/O use, hints, unbalanced loops, or external-cell access. The language does not prescribe a fixed flag set.
+A compiler or parent system may derive implementation-specific properties such as I/O use, pointer assertions, unbalanced loops, or external-cell access. The language does not prescribe a fixed flag set.
 
 A parent system may assign special meaning to selected function names, such as `addUint`, including required signatures or substitution behavior. Such conventions are outside the language semantics.
 

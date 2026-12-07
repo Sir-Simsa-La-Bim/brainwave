@@ -2,7 +2,7 @@
 
 ## Current status
 
-The language is currently a **draft** with version **0.1**.
+The language is currently a **draft** with version **0.2**.
 
 Until version 1.0, syntax and semantics may change incompatibly as implementation experience exposes design issues.
 

@@ -1,6 +1,6 @@
 def asserted(byte value) -> ()
 {
     entry { work <= (value, ?, 0); }
-    code { goto(work); }
+    code { work }
     exit { work => (in.value, ?, 0); }
 }
